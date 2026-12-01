@@ -673,3 +673,256 @@ The authors investigate designing **wider and shallower draft models** to improv
 
 **Next:** Study the paper's proposed draft-model design and understand how the authors improve throughput.
 
+
+---
+
+# Section 4: Draft Model Design for Speculative Decoding
+
+
+## 1. Research Question
+
+The authors investigate whether a draft model can provide a similar Token Acceptance Rate (TAR) with lower inference cost.
+
+Main idea: Design a wider and shallower draft model to reduce latency and improve speculative decoding throughput.
+
+- Draft model: Predicts upcoming tokens.
+- Target model: Verifies the predicted tokens.
+- TAR: Measures how many draft tokens are accepted by the target model.
+- Throughput: Number of tokens generated per second.
+
+## 2. Method and Model Design
+
+The authors use structured pruning through Sheared-LLaMA to create smaller models from LLaMA-7B.
+
+- They use 0.4B tokens from the RedPajama dataset for pruning.
+- They skip the expensive fine-tuning stage using another 50B tokens. Hence, the name NoFT.
+- Their goal is to reduce model depth while increasing width and keeping parameter count roughly similar.
+
+Deep vs wide comparison:
+
+| Model | Layers | Attention heads | Intermediate size | Model dimension |
+|---|---:|---:|---:|---:|
+| NoFT-1.3B | 24 | 16 | 5504 | 2048 |
+| NoFT-Wide-1.3B | 12 | 20 | 9280 | 2560 |
+
+The wide model has half the layers but larger internal dimensions.
+
+## 3. Experimental Results
+
+### A. Deep vs wide models
+
+On MMLU:
+- NoFT-1.3B had approximately 3% higher TAR.
+- NoFT-Wide-1.3B reduced draft latency by 49%.
+- Overall throughput improved by 41%.
+- The paper reports up to 30% higher throughput in its wider-model comparisons using only 0.8% of the training tokens used for Sheared-LLaMA-1.3B.
+
+### B. Draft model scaling
+
+The authors tested three wider models:
+
+| Model | Layers |
+|---|---:|
+| NoFT-Wide-796M | 5 |
+| NoFT-Wide-543M | 3 |
+| NoFT-Wide-290M | 1 |
+
+Findings:
+- Wide-796M achieved 20% more throughput than Wide-1.3B.
+- It achieved up to 60% improvement over Sheared-LLaMA-1.3B.
+- Wide-543M achieved up to 40% improvement over Sheared-LLaMA-1.3B.
+- Reducing the model below 5 layers caused a significant drop in alignment capability and TAR.
+
+### C. Temperature experiments
+
+They tested temperature values of 0.5 and 1.0 on:
+- MMLU
+- HellaSwag
+- Chatbot Arena
+
+NoFT-Wide-796M achieved approximately 97% to 111% higher throughput than the existing fine-tuned model in the reported comparisons.
+
+### D. Batch size and KV cache
+
+- The wider 1.3B model reduced KV-cache memory by more than 37%.
+- The authors tested batch sizes 1, 4, 16 and 32.
+- Autoregressive decoding latency changed only slightly as batch size increased in this experiment.
+
+### E. LLaMA 3.2 experiment
+
+They tested Wide-829M with LLaMA-3.1-8B as the target model.
+
+- 42.6% higher throughput than LLaMA-3.2-1B.
+- 51.8% higher throughput than self-speculative decoding.
+- They used 1 million tokens for distillation to recover TAR after pruning.
+
+### F. Ablation studies
+
+- **Different target models:** NoFT-Wide-796M achieved similar TAR with LLaMA-65B and LLaMA-2-70B target-model experiments.
+- **Fine-tuned models:** It achieved up to 45% higher throughput than Tiny-LLaMA-1.1B in the reported comparison, despite having lower TAR on some datasets.
+- **Self-speculative decoding:** It achieved up to 53% higher throughput in the reported comparison on CNNDM and XSum.
+
+## 4. Experimental Variables
+
+The authors varied:
+
+- Model depth: 24, 12, 5, 3 and 1 layers in the reported configurations.
+- Model width: Attention heads, intermediate size and model dimension.
+- Draft model size: 1.3B, 796M, 543M and 290M configurations.
+- Temperature: 0.5 and 1.0.
+- Batch size: 1, 4, 16 and 32.
+- Target model: LLaMA-65B, LLaMA-2-70B, LLaMA-3.1-8B and Vicuna 33B in different experiments.
+- Dataset/task: MMLU, HellaSwag, Chatbot Arena, CNNDM and XSum.
+- Comparison strategy: Existing draft models, fine-tuned models and self-speculative decoding.
+
+They measured throughput, TAR, draft latency, autoregressive decoding latency and KV-cache memory.
+
+## 5. Limitations: What the Evidence Does Not Show
+
+- **Hardware:** The provided results do not establish that the same speed-ups will occur on every hardware platform or inference engine.
+- **Tasks:** Results are based on selected datasets and prompts. They do not prove the same improvement for every language task.
+- **Batch size:** The batch-size experiment covers 1, 4, 16 and 32; it does not establish performance for all batch sizes or workloads.
+- **Model quality:** Higher throughput does not automatically mean better response quality or higher task accuracy.
+- **Model depth:** Reducing layers too much can reduce TAR and alignment capability. The paper reports that target-model latency takes over 80% of decoding-cycle time in the five-layer setting.
+- **Generalization:** Results on the tested LLaMA model families do not prove that the same architecture will work equally well for every model family.
+- **Trade-off:** A faster draft model is useful only when its reduction in latency is not outweighed by a reduction in accepted tokens.
+
+## 6. Personal Research Question
+
+**One thing I would test myself:** I would compare deep and wide draft models across different batch sizes and hardware platforms while measuring draft latency, TAR, end-to-end throughput and KV-cache memory. This would help determine whether the wide-and-shallow design provides consistent benefits under different deployment conditions.
+
+---
+
+# Section 5: Conclusion
+
+## 1. Main Findings
+
+The authors conducted large-scale experiments to understand how to improve speculative decoding throughput.
+
+Key findings:
+
+- Draft-model language-model accuracy does not strongly correlate with speculative decoding performance.
+- Model depth is a major bottleneck for draft-model latency.
+- More layers generally increase decoding latency.
+- Wider and shallower draft models can improve throughput.
+- The proposed models achieved up to 111% higher throughput than existing models.
+- The approach also worked with supervised fine-tuned target models and state-of-the-art models in the reported experiments.
+
+## 2. Main Limitation
+
+- The research focuses on lossless speculative decoding.
+- Lossless means preserving the target LLM's original output distribution.
+- The authors do not extensively study approximate efficient inference algorithms.
+- Exploring these other approaches is left for future research.
+
+## 3. Acknowledgements
+
+The authors acknowledge:
+
+- NSF Diamond Project for research support and funding.
+- Kangwook Lee for helpful suggestions.
+- NERSC for computing resources.
+- NSF CloudLab for additional computational resources.
+
+This section gives credit to the people and organizations that supported the research.
+
+## 4. Final Takeaways
+
+1. Higher draft-model accuracy does not guarantee better speculative decoding.
+2. Model depth increases draft-model latency.
+3. Wider and shallower models can improve throughput.
+4. The proposed approach achieved up to 111% higher throughput.
+5. The study focuses on lossless speculative decoding.
+
+**One-line conclusion:** Designing wider and shallower draft models can reduce latency and improve speculative decoding throughput while preserving the target model's output distribution.
+
+
+# Appendix A: More Experiment Results
+
+## 1. Draft Model Latency (Table 11)
+
+Latency is the time taken by a draft model to generate tokens.
+
+| Model | Latency (ms) |
+|---|---:|
+| OPT-125M | 6.23 |
+| OPT-350M | 11.74 |
+| OPT-1.3B | 12.64 |
+| OPT-2.7B | 16.35 |
+| OPT-6.7B | 18.56 |
+
+**Finding:** Larger models generally have higher generation latency. Smaller models generate tokens faster.
+
+## 2. OPT Analysis (Section A.1)
+
+- As model size increases, Token Acceptance Rate (TAR) generally increases.
+- However, throughput generally decreases because larger models have higher inference latency.
+- Higher TAR does not always mean higher throughput.
+- Draft-model latency takes a significant amount of time during speculative decoding.
+
+**Key point:** A good draft model should balance low latency and a good TAR.
+
+## 3. Model Accuracy vs TAR (Figure 8)
+
+- The researchers compared task accuracy with TAR on the MMLU benchmark.
+- Higher TAR does not necessarily mean higher task accuracy.
+- Accepting more draft tokens does not automatically make the model more accurate.
+
+## 4. Draft and Target Latency (Figure 9)
+
+- Target latency is the time taken to verify generated tokens.
+- Draft latency is the time taken to generate candidate tokens.
+- Draft generation consumes a significant amount of time.
+
+**Finding:** Reducing draft-model latency can improve overall speculative decoding speed.
+
+## 5. Choosing the Right Draft Model (Discussion)
+
+There are two important trade-offs:
+
+- **Larger draft model:** May provide a higher TAR but also increases latency.
+- **Smaller draft model:** Generates tokens faster but may have a lower TAR.
+
+The goal is to balance both latency and TAR.
+
+## 6. Required TAR to Match Throughput (Figures 10 and 11)
+
+- Larger draft models need a higher TAR to match the throughput of smaller models.
+- Some large models require a TAR greater than the maximum lookahead length of 8.
+- In such cases, matching the smaller model's throughput becomes impractical.
+
+**Finding:** Simply increasing draft-model size does not guarantee better performance.
+
+## 7. Future Draft Model Design (Section B.1)
+
+The researchers explore changing two model properties:
+
+- **Depth:** Number of layers in the model.
+- **Width:** Size of each layer.
+
+They experiment with different depth and width combinations while keeping the total parameter count nearly constant.
+
+**Goal:** Design a draft model that generates tokens quickly without losing too much TAR.
+
+## 8. Simplifying the Analytical Model (Section D)
+
+The researchers developed a mathematical model to estimate speculative decoding throughput using:
+
+- Draft-model latency.
+- Target-model latency.
+- TAR (average number of accepted tokens).
+
+They compared predicted throughput with actual measured throughput.
+
+**Result:** The maximum observed difference was only 3.5%, showing that the analytical model predicts throughput quite accurately in the reported experiments.
+
+## 9. Final Takeaways
+
+1. Larger draft models generally have higher latency.
+2. Higher TAR does not always mean higher throughput.
+3. Draft-model latency is an important factor in speculative decoding speed.
+4. Higher TAR does not necessarily mean higher task accuracy.
+5. A good draft model balances latency and TAR.
+6. The analytical model had a maximum observed error of only 3.5%.
+
+**One-line conclusion:** The best draft model is not necessarily the biggest one; it should generate tokens quickly while maintaining a good token acceptance rate.
