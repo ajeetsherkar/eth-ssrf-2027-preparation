@@ -47,6 +47,8 @@ NumPy version used: 2.4.6
 
 ### Example 1: Floating-Point Rounding
 
+NumPy demonstration: `np.float32(0.1) + np.float32(0.2)`. Compare this with the Python expression `0.1 + 0.2`.
+
 Observed results:
 - Python float: 0.30000000000000004
 - FP32: 0.3
