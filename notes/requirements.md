@@ -52,3 +52,28 @@ during the application process.
 
 https://inf.ethz.ch/studies/summer-research-fellowship/how-to-apply.html
 
+
+## 8. Additional Instructions — Rechecked 2 December 2026
+
+New points confirmed from the ETH How to Apply instructions:
+
+- Do not wait until the last minutes to submit the application.
+- Carefully search for the university name in the SiROP dropdown.
+- Only complete applications with all required documents submitted
+  through SiROP can be considered for admission.
+
+### GPA clarification
+
+- If the GPA of the first master's programme semester is unavailable,
+  indicate the final bachelor's degree GPA.
+- This condition is not currently applicable to my B.Tech application.
+
+### Requirements Review
+
+- Existing CV, transcript, motivation letter and PDF requirements reviewed.
+- Additional application instructions recorded.
+- Recommendation letter: Not listed among the public required documents;
+  verify the actual SiROP application form before final submission.
+
+Official source:
+https://inf.ethz.ch/studies/summer-research-fellowship/how-to-apply.html
