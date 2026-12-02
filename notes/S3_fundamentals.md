@@ -178,3 +178,101 @@ For TransitNexus, compare FP32 and INT8 under the same conditions:
 ### Key Takeaway
 
 INT8 models are smaller, but not always faster. Hardware support and quantization/dequantization overhead affect actual inference speed.
+
+---
+
+# Day 9 S3 — Fundamentals: Profiling Methods
+
+## 1. Sampling Profiler vs Tracing Profiler
+
+### 1. What is a Sampling Profiler?
+
+A sampling profiler periodically takes snapshots of a running program to identify which functions are executing. It estimates where the program spends most of its execution time.
+
+**Example:** `py-spy` periodically samples a Python program without requiring changes to its source code.
+
+### 2. What is a Tracing Profiler?
+
+A tracing profiler records function calls and returns during program execution. It provides detailed information about function execution, call counts and time spent in functions.
+
+**Example:** `cProfile` tracks function calls and collects execution statistics.
+
+### 3. Why does py-spy generally have lower overhead?
+
+- py-spy samples the running process periodically instead of recording every function call.
+- It generally introduces less overhead than tracing profilers.
+- It can profile Python applications externally without modifying their source code.
+
+### 4. When would you choose cProfile over py-spy?
+
+Choose cProfile when you need detailed function-level statistics, including the number of function calls and time spent in individual functions.
+
+Choose py-spy when you want to identify performance hotspots with relatively low profiling overhead, especially in a running application.
+
+## 2. Quick Comparison
+| Feature | py-spy | cProfile |
+|---|---|---|
+| Profiling method | Sampling | Tracing |
+| Tracks | Periodic execution snapshots | Function calls and returns |
+| Overhead | Generally low | Generally higher |
+| Main purpose | Identify performance hotspots | Detailed function-level analysis |
+| Example use | Profiling a running application | Investigating function execution costs |
+
+**Key takeaway:** Sampling provides an estimate of where execution time is spent, while tracing provides detailed function-call statistics. Both are useful, but profiling overhead should be considered when interpreting results.
+
+
+---
+
+## 3. Practical Profiling — TransitNexus
+
+### 1. Profiling Setup
+
+- Tool: py-spy 0.4.4
+- Sampling rate: 100 samples per second
+- Workload: TransitNexus edge-processing pipeline
+- Warm-up frames: 20
+- Timed frames: 200
+- Total sampled frames: 220
+- Flame graph: `benchmark/results/day9_s3_transitnexus_flamegraph.svg`
+
+### 2. How to Read a Flame Graph
+
+- Width: Represents how frequently a function appears in sampled stack traces.
+- Height: Represents the depth of the call stack.
+- Bottom: Represents the entry point or caller.
+- Top: Represents deeper function calls.
+
+A wider block indicates that a function appears in more sampled stack traces. It does not necessarily mean that one individual call takes longer.
+
+### 3. TransitNexus Execution Path
+
+The observed execution path includes:
+
+`stage_profile.py → main() → Detector.detect() → Ultralytics prediction → PyTorch model execution`
+
+The flame graph shows substantial activity inside the model execution path.
+
+### 4. Stage Profiling Results
+| Stage | Mean Time (ms) | Time Share |
+|---|---:|---:|
+| Decode | 0.74 | 1.7% |
+| Preprocessing | 1.13 | 2.5% |
+| Inference | 42.03 | 94.1% |
+| NMS | 0.38 | 0.8% |
+| ByteTrack | 0.40 | 0.9% |
+| Event creation | 0.00 | 0.0% |
+
+The event creation result is rounded to two decimal places.
+
+### 5. Interpretation
+
+Inference accounts for 94.1% of the measured stage time. This makes model inference the first area to investigate for potential performance improvements.
+
+The other measured stages contribute relatively little to the total measured stage time.
+
+The flame graph provides sampled call-stack evidence that complements the stage timing measurements.
+
+### Key Takeaway
+
+Profiling helps identify where a program spends its execution time. In TransitNexus, both stage timing and the flame graph point towards model inference as the dominant performance area. Performance optimization should be guided by measured evidence rather than assumptions.
+
