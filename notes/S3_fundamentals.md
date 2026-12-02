@@ -300,3 +300,85 @@ For TransitNexus, stage timers showed that inference accounted for 94.1% of meas
 
 Use stage timers to identify the slow stage, and use a profiler to investigate its internal hotspots. Remember that sampling profilers provide estimates and may not capture every short-lived function.
 
+
+---
+
+# Day 9 S4 — Math and Statistics: Stage Shares and Amdahl's Law
+
+## 1. Stage Percentage of Total Mean Latency
+
+The percentage contribution of each stage is calculated using:
+
+Stage Share = (Stage Mean / Total Mean) × 100
+
+Using the Day 9 profiling summary:
+
+| Stage | Mean Latency (ms) | Share |
+|---|---:|---:|
+| Decode | 0.74 | 1.66% |
+| Preprocessing | 1.13 | 2.53% |
+| Inference | 42.03 | 94.07% |
+| NMS | 0.38 | 0.85% |
+| ByteTrack | 0.40 | 0.90% |
+| Event creation | 0.00 | 0.00% |
+| Total | 44.68 | 100.00% |
+
+Verification: The calculated stage percentages sum to 100.00%.
+
+Inference is the dominant stage, accounting for approximately 94.07% of the total summed stage means.
+
+## 2. Summed Stage Means vs End-to-End Mean
+
+The sum of stage means measures the individually instrumented pipeline stages.
+
+An end-to-end measurement captures the complete operation between explicitly defined start and end boundaries.
+
+The difference may include:
+- Untimed orchestration and glue code.
+- Operations outside the instrumented stages.
+- Measurement overhead.
+
+The current Day 9 profiling script does not measure complete per-frame end-to-end latency. Therefore, an exact numerical gap cannot be calculated from the available evidence.
+
+The stage timing CSV contains a more precise total of 42.9712 ms, based on its recorded values. This is a separate measurement summary from the rounded 44.68 ms values used in the stage-share and Amdahl's Law exercises. These datasets should not be mixed.
+
+## 3. Amdahl's Law — 2× Faster Inference
+
+Amdahl's Law illustrates how optimizing one component affects total execution time.
+
+Original total latency = 44.68 ms
+
+Original inference latency = 42.03 ms
+
+Other stages = 44.68 - 42.03 = 2.65 ms
+
+If inference becomes 2× faster:
+
+New inference latency = 42.03 / 2 = 21.015 ms
+
+New total latency = 2.65 + 21.015 = 23.665 ms
+
+Overall speedup = 44.68 / 23.665 ≈ 1.89×
+
+| Metric | Result |
+|---|---:|
+| Original total | 44.68 ms |
+| Original inference | 42.03 ms |
+| Other stages | 2.65 ms |
+| New inference | 21.015 ms |
+| New total | 23.665 ms |
+| Overall speedup | 1.89× |
+
+### Key Takeaway
+
+Even when inference becomes twice as fast, the complete pipeline improves by approximately 1.89× rather than 2× because the other stages still consume time.
+
+Amdahl's Law shows that the overall benefit of an optimization is limited by the portion of execution time that remains unchanged.
+
+## 4. S4 Conclusions
+
+1. Inference accounts for approximately 94.07% of the rounded total stage mean.
+2. Stage timers measure predefined stages, while end-to-end timing measures a complete operation.
+3. A matching end-to-end measurement is required to calculate the actual timing gap.
+4. Optimizing inference by 2× gives an estimated overall speedup of approximately 1.89× under the stated assumptions.
+
