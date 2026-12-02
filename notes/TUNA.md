@@ -545,3 +545,27 @@ Lessons from TUNA:
 7. Preserve unusual measurements and document failed or invalid runs.
 
 **Research takeaway:** A good benchmark should report not only which runtime is faster, but also how consistent and reliable its performance is under the tested conditions.
+
+---
+
+## Day 9 S2 — Revisit TUNA's Key Result
+
+### Figure 11 — Main Result
+
+1. Figure 11 compares TUNA, traditional sampling, and default configurations across four PostgreSQL workloads: TPC-C, epinions, TPC-H, and mssales.
+2. The x-axis represents the configurations found during tuning, while the y-axis represents throughput for TPC-C and epinions and runtime for TPC-H and mssales.
+3. Higher throughput is better for TPC-C and epinions, whereas lower runtime is better for TPC-H and mssales.
+4. The box plots and standard-deviation plots show that TUNA generally produces more consistent results, with lower variability than traditional sampling.
+5. Overall, TUNA either improves performance, reduces variability, or achieves both compared with traditional sampling and default configurations.
+
+### Connection to Day 8 Measurements
+
+1. TUNA explains that environmental noise can cause repeated performance measurements to vary, even when the same configuration is used.
+2. In my Day 8 experiment, Launch 1 recorded a p50 latency of 33.331 ms, while Launch 2 recorded 33.496 ms.
+3. Launch 3 recorded a much higher p50 latency of 74.679 ms, resulting in a between-run coefficient of variation of 50.51%.
+4. This demonstrates that repeated benchmark runs can produce substantially different results, similar to the performance variability discussed in TUNA.
+5. However, the cause of the slower third launch is unknown because direct thermal and environmental telemetry was not collected.
+
+### Connection to my study
+
+TUNA's findings reinforce why my TransitNexus benchmark must evaluate both performance and stability. The large difference between my third launch and the first two shows why reporting only one run or an average can hide important variability. I should preserve unusual measurements, report the run-to-run variation, and avoid attributing the difference to a specific environmental cause without supporting telemetry.
