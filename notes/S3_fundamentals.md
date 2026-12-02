@@ -276,3 +276,27 @@ The flame graph provides sampled call-stack evidence that complements the stage 
 
 Profiling helps identify where a program spends its execution time. In TransitNexus, both stage timing and the flame graph point towards model inference as the dominant performance area. Performance optimization should be guided by measured evidence rather than assumptions.
 
+
+---
+
+## 4. When to Trust Stage Timers vs a Profiler
+
+### Trust Stage Timers When:
+- You want to measure the execution time of predefined pipeline stages.
+- You need to compare stage-level latency, such as preprocessing and inference.
+- You use consistent measurement boundaries, warm-up, and repeated timed runs.
+- You want to identify which pipeline stage consumes the most time.
+
+### Trust a Profiler When:
+- You want to investigate why a particular stage is slow.
+- You need to identify expensive functions and deeper execution paths.
+- You want to discover unexpected performance bottlenecks.
+
+### Key Difference
+
+Stage timers measure how long predefined stages take. A profiler helps investigate where execution time is spent inside those stages.
+
+For TransitNexus, stage timers showed that inference accounted for 94.1% of measured stage time. The py-spy flame graph helped inspect the underlying execution path.
+
+Use stage timers to identify the slow stage, and use a profiler to investigate its internal hotspots. Remember that sampling profilers provide estimates and may not capture every short-lived function.
+
