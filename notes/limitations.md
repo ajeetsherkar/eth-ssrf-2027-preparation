@@ -160,7 +160,125 @@ ground truth for every incident.
 Claims about incident accuracy or real-world detection effectiveness should
 therefore retain this qualification.
 
-## 6. Reporting Rules
+## 6. Five Biggest Weaknesses of the Study
+
+The following five weaknesses have the greatest effect on how the study's
+results should be interpreted.
+
+### 6.1 Dataset independence and limited evaluation data
+
+The validation split contains 260 images and 573 ground-truth instances, while
+the test split contains 97 images. Additionally, 48 of the 97 test images share
+a filename-derived source identifier with training images.
+
+**Impact:** This raises a dataset-independence concern and limits the strength
+of generalization claims. Filename-derived matching indicates potential
+overlap, but does not prove that images are identical or that leakage occurred.
+
+### 6.2 Runtime latency comparison is not fully controlled
+
+The PyTorch and ONNX Runtime measurements differ in input representation,
+thread settings, code revisions and launch counts. Their end-to-end timing
+scopes also differ, including an additional NumPy-to-Torch conversion step in
+the ONNX Runtime measurement.
+
+**Impact:** The observed latency ratios are descriptive comparisons. They do
+not isolate the runtime as the sole cause of the measured performance
+difference.
+
+### 6.3 Insufficient independent repetitions
+
+The latency figures use 200 timed observations per launch or setting, but
+these observations are collected within individual runs. Day 10 validation
+used one evaluation run per configuration, and each ONNX Runtime thread
+setting also has one measured run.
+
+**Impact:** The results do not establish run-to-run variability or provide
+strong evidence of reproducibility across independent executions.
+
+### 6.4 Limited hardware and real-world deployment evidence
+
+The experiments were conducted on one ARM CPU machine with 8 CPU cores and
+8 GB RAM. Day 10 controlled latency measures preprocessed input to raw model
+predictions, rather than complete application latency. FPS-equivalent is
+calculated from p50 latency and is not measured video-stream throughput.
+Incident consolidation also does not provide independent human-confirmed
+ground truth for every incident.
+
+**Impact:** The findings cannot establish performance across different
+hardware or independently verify real-world detection effectiveness and
+end-to-end application throughput.
+
+### 6.5 INT8 quantization has not been successfully validated
+
+The ONNX Runtime INT8 640 configuration recorded zero precision, recall,
+mAP@50 and mAP@50–95. The root cause has not been confirmed; calibration,
+conversion, output handling, preprocessing compatibility and validation
+configuration remain investigation hypotheses.
+
+**Impact:** INT8 cannot currently be presented as a successful
+accuracy-preserving optimization, regardless of its measured latency.
+
+---
+
+## 7. Actions to Investigate This Week vs. Remaining Limitations
+
+The following priorities distinguish weaknesses that can be investigated or
+partially reduced within the current project from limitations that require
+additional data, hardware or longer-term validation. An investigation does
+not count as a resolved weakness unless its results provide supporting evidence.
+
+### 7.1 Actions to investigate this week
+
+1. **Dataset independence:** Audit the 48 test images with filename-derived
+   source identifiers matching training images. Check for exact and near
+   duplicates and document the method and findings. Do not assume that
+   filename matches prove data leakage.
+
+2. **Runtime comparison fairness:** If the existing benchmark scripts support
+   it, conduct a matched PyTorch and ONNX Runtime comparison using identical
+   inputs, equivalent preprocessing and postprocessing, the same hardware,
+   matching thread settings and a clearly defined timing scope.
+
+3. **Independent repetitions:** Use the existing Day 8 repeated-session
+   evidence accurately. It contains three independent ONNX Runtime process
+   launches, each with 200 timed observations. Their p50 values were
+   33.331 ms, 33.496 ms and 74.679 ms. The substantial variation must be
+   retained in the interpretation. If feasible, repeat selected Day 10
+   headline configurations in separate processes. Day 8 results use a
+   different model and timing scope and cannot substitute for Day 10
+   PyTorch-versus-ONNX repetitions.
+
+4. **Hardware and deployment evidence:** If feasible, improve the
+   end-to-end measurement on the existing machine and clearly document its
+   timing boundaries. Keep model-only and end-to-end measurements separate.
+
+5. **INT8 validation:** Investigate the zero-metric result by checking
+   calibration, conversion, output handling, preprocessing compatibility
+   and validation configuration. Rerun validation only after checking the
+   relevant failure points, and retain failed results.
+
+### 7.2 Limitations that remain
+
+- The evaluation dataset remains limited in size. An overlap audit alone
+  cannot establish generalization to a larger independent dataset.
+- Historical PyTorch and ONNX Runtime measurements remain subject to their
+  original differences in configuration, timing scope and launch counts.
+  New matched experiments do not retroactively change those measurements.
+- Day 10's original single-run configurations do not establish
+  run-to-run reproducibility. Day 8's three repeated launches concern a
+  different model and inference-only configuration.
+- Experiments on one ARM CPU machine cannot establish performance across
+  different hardware. Independent field validation and human-confirmed
+  ground truth for every incident remain unavailable.
+- INT8 remains an unsuccessful validation until valid accuracy metrics
+  demonstrate otherwise. Latency alone is insufficient evidence of a
+  successful accuracy-preserving optimization.
+
+These limitations must remain in the final reporting unless new experimental
+evidence directly supports a narrower claim.
+
+## 8. Reporting Rules
 
 When presenting these experiments:
 
@@ -173,7 +291,7 @@ When presenting these experiments:
 7. Avoid generalizing results beyond the tested hardware, software and dataset.
 8. Preserve unresolved explanations as hypotheses until directly investigated.
 
-## 7. Source Notes
+## 9. Source Notes
 
 - `notes/claims.md` — dataset-independence concern and system-level evidence caveats.
 - `notes/day10_s1_configuration.md` — validation configuration, metrics,
