@@ -9,6 +9,13 @@
 
 ## 1. Why Research
 
+### Primary letter points (roadmap requirement)
+- Building TransitNexus made me interested in questions beyond model accuracy, especially inference latency and reliability.
+- My benchmark observations showed why a single fast result is not enough to establish consistent performance.
+- I want to learn how controlled experiments and careful statistical analysis can answer practical systems questions.
+
+
+
 ### Central message
 I want to move beyond building machine-learning applications and understand, through systematic experimentation, why their performance changes across configurations and execution conditions—and how to make those systems more reliable.
 
@@ -25,6 +32,13 @@ Research appeals to me because it requires turning practical observations into p
 ---
 
 ## 2. What I Have Done
+
+### Primary letter points (roadmap requirement)
+- Built TransitNexus using YOLOv8, OpenCV, ByteTrack, FastAPI and PostgreSQL for road-hazard detection and incident reporting.
+- Evaluated PyTorch FP32 and ONNX Runtime FP32 on 260 validation images with 573 ground-truth instances; both reported approximately 0.759396 mAP@50 at 320 resolution.
+- Investigated latency and repeatability, including 200 timed observations per configuration and three separate Day 8 launch p50 results of 33.331, 33.496 and 74.679 ms; these Day 8 results used a different configuration and scope.
+
+
 
 ### A. Built TransitNexus
 - Developed a road-hazard detection and reporting system using YOLOv8, OpenCV and ByteTrack.
@@ -59,6 +73,13 @@ These results describe specific tested configurations, data and hardware. They d
 
 ## 3. Why This Area
 
+### Primary letter points (roadmap requirement)
+- I am interested in the intersection of machine learning and computer systems, particularly reliable inference performance.
+- TUNA's work on performance variability and measurement noise connects directly to questions raised by my benchmarking.
+- I am interested in performance-aware configuration selection that considers both latency and stability, not just a single best measurement.
+
+
+
 ### Central message
 I am interested in the intersection of machine learning and computer systems: how inference performance is measured, how execution conditions affect it, and how reliable configurations can be identified.
 
@@ -81,6 +102,13 @@ I am interested in the intersection of machine learning and computer systems: ho
 ---
 
 ## 4. What I Want to Investigate
+
+### Primary letter points (roadmap requirement)
+- How much does inference latency vary across independent process launches when the benchmark conditions are controlled?
+- How can limited-sample p95 and p99 measurements be interpreted responsibly when selecting configurations?
+- Can configuration selection account for both model accuracy and performance stability across execution conditions?
+
+
 
 ### Proposed research interest
 How can machine-learning inference configurations be evaluated and selected using both performance and stability, especially when measurements vary across repeated executions and operating conditions?
@@ -105,6 +133,19 @@ How can machine-learning inference configurations be evaluated and selected usin
 The immediate project evidence comes from one ARM CPU machine and a limited evaluation dataset. Cross-device validation, broader deployment testing and a fully controlled runtime comparison remain future work. I would like to develop stronger skills in experimental design, performance analysis and systems-oriented machine-learning research through a focused research project.
 
 ---
+
+## Explicit evidence flags — remove or qualify in the final letter
+
+The following claims are not established by the current evidence. Do not include them as achievements or conclusions in the final letter unless new evidence is collected:
+
+- [REMOVE — NOT VALIDATED] Claiming that ONNX Runtime is universally or causally faster than PyTorch. The current latency comparison has methodological differences and applies only to the tested configurations.
+- [REMOVE — FAILED VALIDATION] Claiming successful accuracy-preserving INT8 optimization. The recorded INT8 validation metrics were zero and the cause remains unconfirmed.
+- [REMOVE — NOT ESTABLISHED] Claiming confirmed dataset leakage or confirmed identical train/test images. The 48 matching filename-derived source identifiers indicate potential overlap only.
+- [REMOVE — NOT MEASURED] Claiming measured real-time stream throughput based on FPS-equivalent values derived from p50 latency.
+- [REMOVE — NOT TESTED] Claiming cross-device or multi-hardware validation.
+- [REMOVE — NOT INDEPENDENTLY VERIFIED] Claiming independent human-confirmed ground truth for every field incident.
+
+These are evidence boundaries, not claims to repair through wording alone. Omit them from the final letter unless the underlying evidence changes.
 
 ## Final Letter Development Notes
 
