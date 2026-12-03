@@ -87,3 +87,69 @@
 ## S5 Scope
 
 This document records figure planning only. Figure generation is not part of this session. F4 remains blocked until comparable accuracy and latency measurements are available.
+
+---
+
+# Day 11 S1 — Figure Interpretations
+
+These interpretations describe the measured results represented in the five
+Day 11 figures. They are descriptive findings, not universal performance claims.
+
+## F1 — Latency Percentiles by Individual Launch
+
+**Figure:** `figures/F1_latency_percentiles_final_v2.png`
+
+ONNX Runtime shows lower measured p50, p95 and p99 latency than PyTorch
+across the displayed launches, although unequal launch counts and within-launch
+bootstrap intervals limit claims about between-launch reproducibility.
+
+**Interpretation boundary:** The bootstrap intervals represent measurement-level
+uncertainty within individual launches, not variability across independent launches.
+
+## F2 — Speed-up with Bootstrap Confidence Intervals
+
+**Figure:** `figures/F2_speedup_bootstrap_final_v2.png`
+
+The observed PyTorch-to-ONNX median-latency ratios are approximately 1.28–1.32×
+across the displayed comparisons, with 95% measurement-level bootstrap intervals.
+
+**Interpretation boundary:** These ratios are descriptive benchmark comparisons,
+not causal speed-up estimates, because input representation, thread settings and
+code revisions are not fully matched.
+
+## F3 — Pipeline Stage Breakdown
+
+**Figure:** `figures/F3_stage_breakdown_final_v2.png`
+
+Inference contributes approximately 93.9% of the total mean latency
+(40.362 ms out of 42.971 ms per frame) in the measured two-model pipeline,
+making it the dominant measured stage.
+
+**Interpretation boundary:** This is a specific two-model pipeline experiment
+using a 1280×720 source and detector size 480; it should not be directly compared
+with the Day 10 single-model inference experiment.
+
+## F4 — Accuracy versus Latency
+
+**Figure:** `figures/F4_accuracy_vs_latency_final_v2.png`
+
+At each tested resolution (320, 480 and 640), PyTorch and ONNX Runtime show
+matching mAP@50–95 values, while ONNX Runtime records lower median latency.
+
+**Interpretation boundary:** The plotted points represent validated FP32
+configurations using 260 validation images and 573 ground-truth instances.
+INT8 is excluded because its validation failed; its recorded zero metrics are
+not treated as valid accuracy.
+
+## F5 — ONNX Runtime Thread Scaling
+
+**Figure:** `figures/F5_thread_scaling_final_v2.png`
+
+Increasing intra-op threads from 1 to 4 substantially reduces measured latency
+and improves throughput, while increasing to 8 threads provides no further
+measured benefit in this experiment.
+
+**Interpretation boundary:** Each thread setting has one run with 200 timed
+observations. The dotted Amdahl curve is a fitted illustration, not a measured
+performance result; four threads are the best observed setting here, not a
+universal optimum.
