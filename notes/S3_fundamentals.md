@@ -382,3 +382,278 @@ Amdahl's Law shows that the overall benefit of an optimization is limited by the
 3. A matching end-to-end measurement is required to calculate the actual timing gap.
 4. Optimizing inference by 2× gives an estimated overall speedup of approximately 1.89× under the stated assumptions.
 
+
+---
+
+# Day 10 S3.1 — Detection Metrics from First Principles
+
+## 1. Intersection over Union (IoU)
+
+### What is IoU?
+
+Intersection over Union measures how much a predicted bounding box overlaps with the actual ground-truth bounding box.
+
+Formula:
+
+IoU = Area of Intersection / Area of Union
+
+Where:
+
+- Intersection: Area shared by the predicted box and ground-truth box.
+- Union: Total area covered by both boxes combined.
+
+### Numerical Example
+
+Given:
+
+- Ground-truth box area = 100
+- Predicted box area = 100
+- Intersection area = 60
+
+Union = 100 + 100 - 60 = 140
+
+IoU = 60 / 140 = 0.429
+
+Therefore, IoU = 42.9%.
+
+### Interpretation
+
+- IoU = 1: Perfect overlap.
+- IoU = 0: No overlap.
+- Higher IoU: Better bounding-box alignment.
+
+**Key takeaway:** IoU measures how accurately the predicted bounding box matches the actual object's location.
+
+## 2. True Positive, False Positive and False Negative
+
+In object detection, predictions are evaluated by comparing them with ground-truth objects.
+
+### True Positive (TP)
+
+A prediction is a TP when:
+
+- Its predicted class is correct.
+- Its IoU meets the evaluation threshold.
+- It matches a ground-truth object that has not already been matched.
+
+Example: A pothole is correctly detected and its predicted box has IoU above the required threshold.
+
+### False Positive (FP)
+
+A prediction is an FP when it is incorrect.
+
+Examples:
+
+- Detecting an object that does not exist.
+- Predicting the wrong class.
+- Producing a duplicate detection for an already matched ground-truth object.
+- Producing a box whose IoU is below the required threshold.
+
+### False Negative (FN)
+
+An FN occurs when an actual ground-truth object is missed by the model.
+
+Example: A pothole exists in an image, but the model does not detect it.
+
+### Important Rule
+
+One ground-truth object can match only one prediction at a particular evaluation threshold. Additional duplicate predictions count as false positives.
+
+**Key takeaway:** TP means a correct detection, FP means an incorrect detection, and FN means a missed actual object.
+
+## 3. Precision
+
+### What is Precision?
+
+Precision tells us how many of the model's predictions are correct.
+
+Formula:
+
+Precision = TP / (TP + FP)
+
+### Example
+
+Suppose:
+
+- TP = 8
+- FP = 2
+
+Precision = 8 / (8 + 2)
+
+Precision = 8 / 10 = 0.8 = 80%
+
+### Interpretation
+
+Out of 10 predicted objects, 8 were correct.
+
+Higher precision means fewer false positive detections.
+
+**Interview explanation:** Precision tells us how reliable the model's positive predictions are.
+
+## 4. Recall
+
+### What is Recall?
+
+Recall tells us how many actual objects the model successfully detects.
+
+Formula:
+
+Recall = TP / (TP + FN)
+
+### Example
+
+Suppose:
+
+- TP = 8
+- FN = 2
+
+Recall = 8 / (8 + 2)
+
+Recall = 8 / 10 = 0.8 = 80%
+
+### Interpretation
+
+Out of 10 actual objects, the model successfully detected 8.
+
+Higher recall means fewer missed objects.
+
+**Interview explanation:** Recall tells us how well the model finds the objects that actually exist.
+
+## 5. Precision-Recall (PR) Curve
+
+### What is a Confidence Threshold?
+
+An object detection model assigns a confidence score to each prediction.
+
+The confidence threshold determines which predictions are accepted.
+
+For example:
+
+- Threshold = 0.90: Accept predictions with confidence at least 0.90.
+- Threshold = 0.50: Accept predictions with confidence at least 0.50.
+- Threshold = 0.20: Accept predictions with confidence at least 0.20.
+
+### How Does Changing the Threshold Affect Precision and Recall?
+
+High confidence threshold:
+
+- Fewer predictions are accepted.
+- Weak predictions are filtered out.
+- Precision may increase.
+- Recall may decrease because some real objects are missed.
+
+Low confidence threshold:
+
+- More predictions are accepted.
+- More actual objects may be detected.
+- Recall generally increases.
+- False positives may also increase, reducing precision.
+
+These are common trends, not guaranteed outcomes for every threshold change.
+
+### What is a PR Curve?
+
+A Precision-Recall curve shows the relationship between precision and recall at different confidence thresholds.
+
+- X-axis: Recall.
+- Y-axis: Precision.
+
+Each point represents the precision and recall obtained at a particular confidence threshold.
+
+Simple illustration:
+
+Precision
+   |
+1.0|       *
+   |      * *
+   |    *    *
+   |  *       *
+0.0+---------------- Recall
+   0.0              1.0
+
+The actual curve depends on the model's predictions and evaluation dataset.
+
+**Key takeaway:** The PR curve helps evaluate the trade-off between finding more actual objects and avoiding incorrect detections.
+
+## 6. Average Precision (AP)
+
+### What is AP?
+
+Average Precision summarizes a model's precision-recall performance into a single score.
+
+In simplified terms:
+
+AP = Area under the Precision-Recall curve
+
+A higher AP generally indicates better detection performance across confidence thresholds.
+
+### How is AP calculated?
+
+AP is calculated using precision values across recall levels, typically with an interpolated precision-recall curve.
+
+It is not always calculated using a simple trapezoidal area calculation.
+
+### Why is AP useful?
+
+A model's precision and recall change when the confidence threshold changes.
+
+Instead of evaluating only one threshold, AP summarizes performance across the precision-recall curve.
+
+**Key takeaway:** AP measures object detection performance by summarizing precision and recall across confidence thresholds.
+
+## 7. Important Formula Sheet
+
+| Metric | Formula |
+|---|---|
+| IoU | Intersection Area / Union Area |
+| Precision | TP / (TP + FP) |
+| Recall | TP / (TP + FN) |
+| AP | Area under the interpolated Precision-Recall curve |
+
+## 8. Interview-Ready Explanations
+
+**Q1. What is IoU?**
+
+IoU measures the overlap between a predicted bounding box and the ground-truth bounding box. It is calculated by dividing their intersection area by their union area.
+
+**Q2. What is the difference between precision and recall?**
+
+Precision measures how many predicted objects are correct, while recall measures how many actual objects the model successfully detects.
+
+**Q3. What is a false positive in object detection?**
+
+A false positive is an incorrect detection, such as detecting a nonexistent object, predicting the wrong class, or producing a duplicate detection.
+
+**Q4. What is a PR curve?**
+
+A PR curve plots precision against recall at different confidence thresholds. It helps us understand the trade-off between false detections and missed objects.
+
+**Q5. What is Average Precision?**
+
+Average Precision summarizes the precision-recall curve into a single score, representing detection performance across confidence thresholds.
+
+## 9. Connection to TransitNexus
+
+In TransitNexus, the object detection model identifies road hazards such as potholes.
+
+- IoU evaluates how closely a predicted bounding box matches the actual road-hazard box.
+- TP represents a correctly detected road hazard.
+- FP represents an incorrect or duplicate detection.
+- FN represents a road hazard missed by the model.
+- Precision measures the reliability of detected road hazards.
+- Recall measures how many actual road hazards are detected.
+- AP summarizes precision-recall performance across confidence thresholds.
+
+These metrics help evaluate detection quality rather than relying only on inference speed.
+
+## 10. Final Revision Summary
+
+1. IoU measures the overlap between predicted and ground-truth bounding boxes.
+2. TP is a correct detection, FP is an incorrect detection, and FN is a missed object.
+3. Precision = TP / (TP + FP).
+4. Recall = TP / (TP + FN).
+5. Changing the confidence threshold changes precision and recall, producing a PR curve.
+6. AP summarizes the precision-recall curve into one score.
+
+**One-line summary:** IoU evaluates bounding-box overlap, precision and recall evaluate detection correctness and coverage, and AP summarizes their performance across confidence thresholds.
+
