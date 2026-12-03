@@ -28,19 +28,9 @@ experimental evaluation and reproducibility.
 - Present the benchmark study within TransitNexus, not as a separate
   unrelated project.
 
-### Project 2 — LedgerPilot: Backend and Reliability Engineering
+### Project 2 — EdgePulse: Predictive Maintenance System
 
 **Priority:** Second
-
-- Describe the Python, FastAPI and PostgreSQL application.
-- Highlight 308 automated tests as evidence of testing and
-  software reliability.
-- Explain engineering contributions without presenting test count
-  as a measure of model accuracy.
-
-### Project 3 — EdgePulse: Predictive Maintenance System
-
-**Priority:** Third
 
 - Describe the predictive-maintenance application using the
   NASA IMS Bearing Dataset.
@@ -49,15 +39,23 @@ experimental evaluation and reproducibility.
 - Include performance or accuracy figures only when supported
   by verified project results.
 
+### Project 3 — LedgerPilot: Backend and Reliability Engineering
+
+**Priority:** Third
+
+- Describe the Python, FastAPI and PostgreSQL application.
+- Highlight 308 automated tests as evidence of testing and
+  software reliability.
+- Explain engineering contributions without presenting test count
+  as a measure of model accuracy.
+
 ## 2. MNIST optimizer comparison
 
 **Decision: RETAIN AS A ONE-LINE PROJECT ENTRY.**
 
 Suggested format:
 
-Optimizer Comparison on MNIST — Implemented and compared
-deep-learning optimizers on the MNIST dataset, analyzing training
-behaviour, validation performance and convergence.
+Optimizer Comparison on MNIST — Implemented and compared deep-learning optimizers on the MNIST dataset, analyzing training behaviour, validation performance and convergence.
 
 Keep this below the three main projects. Do not allocate a
 multi-bullet project section to it.
@@ -109,8 +107,8 @@ ML systems and evaluation profile.
 2. Research interests / technical profile
 3. Selected projects
    - TransitNexus
-   - LedgerPilot
    - EdgePulse
+   - LedgerPilot
    - MNIST optimizer comparison (one line)
 4. Research and internship experience
 5. Technical skills
@@ -132,7 +130,7 @@ ML systems and evaluation profile.
 
 | Roadmap item | Decision |
 |---|---|
-| Project order | TransitNexus → LedgerPilot → EdgePulse |
+| Project order | TransitNexus → EdgePulse → LedgerPilot |
 | TransitNexus benchmark | Include within TransitNexus |
 | MNIST optimizer project | Retain as one line |
 | Skills section | Focus on ML systems, deployment, evaluation and reproducibility |
