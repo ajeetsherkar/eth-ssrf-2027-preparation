@@ -657,3 +657,125 @@ These metrics help evaluate detection quality rather than relying only on infere
 
 **One-line summary:** IoU evaluates bounding-box overlap, precision and recall evaluate detection correctness and coverage, and AP summarizes their performance across confidence thresholds.
 
+
+
+# Day 10 S3.2 — mAP@50 vs mAP@50–95
+
+## 1. What is mAP?
+
+Mean Average Precision (mAP) is an object detection evaluation metric.
+
+It calculates Average Precision (AP) for each class and takes the mean across classes.
+
+It helps evaluate how well an object detection model identifies objects and localizes their bounding boxes.
+
+## 2. What is mAP@50?
+
+mAP@50 evaluates object detection using an IoU threshold of 0.50.
+
+A prediction can be considered a True Positive when:
+
+- The predicted class is correct.
+- Its IoU with the ground-truth box is at least 0.50.
+- It is matched to an unmatched ground-truth object.
+
+This metric is relatively lenient about bounding-box localization.
+
+## 3. What is mAP@50–95?
+
+mAP@50–95 evaluates Average Precision at ten different IoU thresholds:
+
+0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95.
+
+The AP values across these thresholds are averaged, along with the mean across classes.
+
+This metric evaluates detection performance under increasingly strict localization requirements.
+
+## 4. Why is mAP@50–95 stricter?
+
+At IoU 0.50, a predicted bounding box needs to overlap the ground-truth box by at least 50%.
+
+At IoU 0.90, the prediction needs at least 90% overlap.
+
+A prediction may pass at IoU 0.50 but fail at IoU 0.75 or 0.90.
+
+Therefore, higher IoU thresholds penalize poorly localized bounding boxes more strongly.
+
+Important: mAP@50–95 averages AP across ten separate thresholds. It does not require every individual prediction to pass all ten thresholds.
+
+## 5. Simple Example
+
+Suppose a model predicts a car bounding box with an IoU of 0.65.
+
+| IoU threshold | Prediction result |
+|---|---|
+| 0.50 | Pass |
+| 0.55 | Pass |
+| 0.60 | Pass |
+| 0.65 | Pass |
+| 0.70 | Fail |
+| 0.75 | Fail |
+| 0.80 | Fail |
+| 0.85 | Fail |
+| 0.90 | Fail |
+| 0.95 | Fail |
+
+This illustrates why a prediction can be accepted at a lower IoU threshold but rejected at higher thresholds.
+
+The overall AP values depend on all predictions, confidence scores, matching and ground-truth objects, not just this one example.
+
+## 6. Comparison
+
+| Feature | mAP@50 | mAP@50–95 |
+|---|---|---|
+| IoU thresholds | 0.50 only | 0.50 to 0.95 |
+| Evaluation | More lenient | More strict |
+| Localization requirement | Lower | Increasingly higher |
+| Purpose | Detection performance at IoU 0.50 | Detection performance across multiple localization thresholds |
+
+## 7. Connection to TransitNexus
+
+Our PyTorch FP32 320 configuration produced:
+
+| Metric | Result |
+|---|---:|
+| mAP@50 | 0.759396 |
+| mAP@50–95 | 0.374180 |
+
+Interpretation:
+
+- The model achieved approximately 75.94% mAP at IoU 0.50.
+- Its mAP across IoU thresholds 0.50–0.95 was approximately 37.42%.
+- The difference indicates that performance is weaker under stricter localization requirements.
+- This suggests an opportunity to investigate bounding-box localization quality.
+
+The metric difference alone does not establish the exact cause of the localization weakness.
+
+## 8. Interview-Ready Explanations
+
+**Q1. Why is mAP@50 generally higher than mAP@50–95?**
+
+mAP@50 uses only one relatively lenient IoU threshold of 0.50. mAP@50–95 averages AP across ten thresholds, including much stricter thresholds, so its score is generally lower.
+
+**Q2. What does IoU 0.90 test?**
+
+It tests whether predicted bounding boxes overlap ground-truth boxes very closely, requiring at least 90% IoU for a match.
+
+**Q3. What does high mAP@50 but low mAP@50–95 indicate?**
+
+The model may identify objects reasonably well, but its bounding-box localization performance may be weaker under stricter IoU requirements.
+
+**Q4. Which metric is stricter?**
+
+mAP@50–95, because it evaluates performance across ten IoU thresholds from 0.50 to 0.95.
+
+## 9. Final Revision Summary
+
+1. mAP means Mean Average Precision.
+2. mAP@50 evaluates AP at an IoU threshold of 0.50.
+3. mAP@50–95 averages AP across ten IoU thresholds.
+4. Higher IoU thresholds require more accurate bounding-box localization.
+5. mAP@50–95 gives a stricter evaluation than mAP@50.
+6. A large gap between these metrics can indicate weaker performance at stricter localization thresholds.
+
+**One-line summary:** mAP@50 evaluates detection at IoU 0.50, whereas mAP@50–95 evaluates detection across ten increasingly strict IoU thresholds.
