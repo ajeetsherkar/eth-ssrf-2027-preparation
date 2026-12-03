@@ -779,3 +779,241 @@ mAP@50–95, because it evaluates performance across ten IoU thresholds from 0.5
 6. A large gap between these metrics can indicate weaker performance at stricter localization thresholds.
 
 **One-line summary:** mAP@50 evaluates detection at IoU 0.50, whereas mAP@50–95 evaluates detection across ten increasingly strict IoU thresholds.
+
+
+# Day 10 — S3.3: Hand Calculation of Precision and Recall
+
+## 1. Objective
+
+Calculate True Positives (TP), False Positives (FP), False Negatives (FN), precision and recall manually using five predictions and four ground-truth objects.
+
+## 2. Given Scenario
+
+Imagine TransitNexus is detecting potholes.
+
+- Ground-truth objects: 4 actual potholes.
+- Model predictions: 5 predicted potholes.
+- IoU threshold: 0.50.
+- Correct class and one-to-one matching are required.
+
+| Prediction | IoU / Matching information | Confidence |
+|---|---|---:|
+| P1 | IoU = 0.85 | 0.98 |
+| P2 | IoU = 0.72 | 0.92 |
+| P3 | IoU = 0.30; no qualifying match | 0.87 |
+| P4 | IoU = 0.65 | 0.81 |
+| P5 | Duplicate of P1 | 0.76 |
+
+Assume P1, P2 and P4 match three different ground-truth objects. P3 does not meet the IoU threshold, and P5 overlaps an already matched ground-truth object.
+
+## 3. Classifying Predictions
+
+| Prediction | Reason | Classification |
+|---|---|---|
+| P1 | Correct match; IoU 0.85 >= 0.50 | TP |
+| P2 | Correct match; IoU 0.72 >= 0.50 | TP |
+| P3 | IoU 0.30 is below 0.50 | FP |
+| P4 | Correct match; IoU 0.65 >= 0.50 | TP |
+| P5 | Duplicate detection of an already matched object | FP |
+
+Therefore:
+
+- TP = 3 (P1, P2 and P4).
+- FP = 2 (P3 and P5).
+- Three out of four ground-truth objects were detected.
+- FN = 1 (one ground-truth object was not detected).
+
+## 4. Precision Calculation
+
+Precision measures how many predicted positive detections are correct.
+
+Formula:
+
+Precision = TP / (TP + FP)
+
+Substituting the values:
+
+Precision = 3 / (3 + 2)
+
+Precision = 3 / 5 = 0.60 = 60%
+
+Interpretation: Out of five predictions, three are correct. Therefore, precision is 60%.
+
+## 5. Recall Calculation
+
+Recall measures how many actual ground-truth objects were detected.
+
+Formula:
+
+Recall = TP / (TP + FN)
+
+Substituting the values:
+
+Recall = 3 / (3 + 1)
+
+Recall = 3 / 4 = 0.75 = 75%
+
+Interpretation: Out of four actual potholes, the model detected three. Therefore, recall is 75%.
+
+## 6. Final Answer
+
+| Metric | Result |
+|---|---:|
+| True Positives (TP) | 3 |
+| False Positives (FP) | 2 |
+| False Negatives (FN) | 1 |
+| Precision | 0.60 (60%) |
+| Recall | 0.75 (75%) |
+
+## 7. Important Concepts
+
+**Why is P3 a false positive?**
+
+Its IoU is 0.30, which is below the required threshold of 0.50. Therefore, it is not accepted as a correct detection.
+
+**Why is P5 a false positive?**
+
+P5 is a duplicate detection of P1. A ground-truth object can only be matched once under one-to-one matching. The duplicate cannot count as another true positive.
+
+**Why is FN equal to 1?**
+
+There are four ground-truth objects, but only three different objects have been matched. One actual object remains undetected.
+
+**Important distinction:** A false positive is an incorrect or unmatched prediction. A false negative is an actual ground-truth object that the model failed to detect.
+
+## 8. Interview-Ready Explanation
+
+If asked how to calculate precision and recall:
+
+"First, I identify true positives by checking whether predictions match different ground-truth objects and satisfy the IoU threshold. Predictions that fail the threshold or duplicate an existing match are false positives. Any unmatched ground-truth object is a false negative. Then I calculate precision as TP divided by TP plus FP, and recall as TP divided by TP plus FN."
+
+## 9. Final Revision Summary
+
+1. TP = correct prediction matched to a ground-truth object.
+2. FP = incorrect prediction, including a duplicate detection.
+3. FN = ground-truth object that was not detected.
+4. Precision = TP / (TP + FP).
+5. Recall = TP / (TP + FN).
+6. One ground-truth object can only be matched once in one-to-one matching.
+
+**One-line summary:** Precision measures the correctness of predictions, while recall measures how many actual objects were detected.
+
+
+# Day 10 — S3.4: How INT8 Quantization Can Change mAP
+
+## 1. Objective
+
+Explain how and why a model's mAP can change after INT8 quantization.
+
+## 2. What Is INT8 Quantization?
+
+Quantization converts model weights and, depending on the implementation, activations from higher-precision numerical representations into lower-precision representations such as INT8 (8-bit integers).
+
+For example:
+
+- FP32 uses 32-bit floating-point values.
+- INT8 uses 8-bit integer values.
+
+INT8 quantization can reduce model memory requirements and improve inference speed. However, converting numerical values introduces rounding and quantization errors.
+
+## 3. Why Can INT8 Quantization Change mAP?
+
+Quantization can change the numerical computations performed by a model. This may affect its predictions in several ways.
+
+### A. Bounding-Box Changes
+
+Small numerical differences can change predicted bounding-box coordinates.
+
+For example:
+
+- Before quantization, a predicted box may have IoU = 0.52.
+- After quantization, its IoU may become 0.48.
+- At an IoU threshold of 0.50, the prediction changes from a qualifying match to a non-qualifying match.
+
+This can change TP, FP and FN.
+
+### B. Confidence-Score Changes
+
+Quantization can change confidence scores.
+
+This may affect prediction ranking and which detections are retained at a particular confidence threshold. It can therefore change the precision-recall curve and Average Precision.
+
+### C. Classification Changes
+
+Small numerical changes may affect class scores or the predicted class. A prediction may consequently be assigned the wrong class or fail to detect an object correctly.
+
+### D. Calibration Quality
+
+Post-training quantization commonly uses calibration data to estimate numerical ranges for quantization.
+
+If the calibration data does not represent the actual input distribution well, quantization may introduce larger errors and reduce model accuracy.
+
+## 4. How Does This Affect mAP?
+
+The relationship can be summarized as:
+
+INT8 quantization
+-> Numerical rounding and quantization errors
+-> Possible changes in bounding boxes, confidence scores and class predictions
+-> Changes in IoU matching and TP, FP, FN
+-> Changes in the precision-recall curve
+-> Possible changes in Average Precision and mAP
+
+Therefore, mAP may decrease, increase or remain similar after quantization. The actual result must be measured through validation.
+
+## 5. TransitNexus Experiment
+
+Our Day 10 evaluation showed the following results.
+
+### ORT FP32 640 vs ORT INT8 640
+
+| Metric | ORT FP32 640 | ORT INT8 640 |
+|---|---:|---:|
+| Precision | 0.700142 | 0 |
+| Recall | 0.659686 | 0 |
+| mAP@50 | 0.701279 | 0 |
+| mAP@50–95 | 0.310337 | 0 |
+| Controlled latency p50 | 34.441 ms | 14.014 ms |
+
+### Interpretation
+
+- ORT INT8 640 had lower measured p50 inference latency than ORT FP32 640.
+- However, the INT8 validation metrics were all zero.
+- This is a severe validation failure, not a small accuracy reduction.
+- The speed improvement alone does not make INT8 a successful optimization.
+
+The zero metrics require further investigation. Possible areas to inspect include quantization calibration, model conversion, output handling, preprocessing compatibility and validation configuration.
+
+These are investigation hypotheses, not confirmed root causes.
+
+**Research conclusion:** We should not accept an optimized model based only on latency. Accuracy and inference performance must be evaluated together.
+
+## 6. Interview-Ready Answer
+
+**Q1. How can INT8 quantization affect mAP?**
+
+INT8 quantization converts higher-precision model values into 8-bit integer representations. This can reduce memory usage and improve inference speed, but rounding errors may change bounding-box coordinates, confidence scores and class predictions. These changes can affect IoU matching, true positives, false positives and the precision-recall curve, ultimately changing mAP.
+
+**Q2. Why can a small bounding-box change affect detection accuracy?**
+
+A small coordinate change can reduce IoU. If the IoU falls below the evaluation threshold, a prediction that previously counted as a true positive may become a false positive, while the corresponding ground-truth object may become a false negative.
+
+**Q3. Why is calibration important?**
+
+Calibration helps estimate the numerical ranges used when converting values to INT8. Representative calibration data helps reduce quantization errors.
+
+**Q4. Why should we not accept INT8 based only on speed?**
+
+Because faster inference does not guarantee acceptable detection accuracy. We must evaluate both latency and validation metrics such as precision, recall and mAP.
+
+## 7. Final Revision Summary
+
+1. INT8 quantization uses lower-precision integer representations.
+2. It can reduce memory usage and improve inference speed.
+3. Quantization introduces rounding and numerical errors.
+4. These errors can affect bounding boxes, confidence scores and class predictions.
+5. Changes in predictions can affect TP, FP, FN, precision, recall and mAP.
+6. Calibration quality can influence quantization accuracy.
+7. Always validate accuracy and latency together.
+
+**One-line summary:** INT8 quantization can make inference faster, but numerical errors may change predictions and reduce mAP, so both speed and accuracy must be validated.
