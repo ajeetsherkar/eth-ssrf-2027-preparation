@@ -1,0 +1,221 @@
+# Study 2 — CPU-Only LLM Inference Benchmark Plan
+
+## 1. Research Question
+
+How do prompt length and model quantization affect CPU-only LLM inference latency, generation throughput, and memory consumption on an Apple M2 Mac with 8 GB unified memory?
+
+## 2. Motivation
+
+Study 1 examined inference performance for a computer-vision model. Study 2 extends the performance-evaluation work to small language models.
+
+The experiment will investigate the distinction between prompt processing (prefill) and token generation (decode), while measuring the effects of prompt length and quantization under constrained hardware conditions.
+
+This is a controlled, single-machine experiment. Results will not be presented as representative of all Apple Silicon systems or general LLM deployments.
+
+## 3. Selected Approach
+
+- Study option: Option A — small CPU-based LLM inference.
+- Runtime: llama.cpp.
+- Hardware: Apple M2 MacBook Air, 8 CPU cores, 8 GB unified memory.
+- Execution: CPU-only; Metal/GPU offloading disabled.
+- Model: one compatible 0.5B–1B parameter model, subject to availability and memory feasibility.
+- Quantization: Q4 is required; Q8 is an optional extension using the same model, only if safely feasible.
+
+The exact model name, GGUF files, quantization types, runtime version, and download source must be recorded before benchmarking. Do not assume that a model or quantization variant is compatible until verified.
+
+## 4. Hardware and Feasibility Constraints
+
+The machine has 8 GB unified memory. Operating-system and runtime memory use must be considered before loading a model.
+
+Feasibility rules:
+
+1. Begin with a small Q4 model.
+2. Verify successful model loading and CPU-only execution.
+3. Check process memory and system memory pressure.
+4. Attempt Q8 only if sufficient memory headroom remains.
+5. Stop a configuration if it causes sustained memory pressure, swapping, instability, or system responsiveness problems.
+6. If Q8 is not feasible, document the limitation and revise the comparison to a Q4-only prompt-length study. Do not silently substitute a different model.
+
+Record machine specifications and available memory at the start of each experiment session.
+
+## 5. Experimental Variables
+
+### Independent variables
+
+- Prompt length: 32, 128, and 512 tokens.
+- Quantization: Q4 required; Q8 optional, conditional on memory feasibility.
+
+Prompt lengths refer to actual model-token counts, not character counts. Verify token counts using the selected model's tokenizer or the runtime's tokenization facility.
+
+### Controlled variables
+
+Keep the following consistent across configurations:
+
+- Model family and architecture.
+- Model version and tokenizer.
+- Prompt content and token-count construction method.
+- System prompt and generation settings.
+- Maximum generated-token count.
+- CPU-only execution.
+- Runtime version and command configuration.
+- Warm-up and timed-iteration procedure.
+- Background workload as far as practical.
+
+Record any unavoidable differences.
+
+## 6. Metrics
+
+Collect the following metrics where the runtime and measurement method permit:
+
+1. Time to First Token (TTFT): time from request submission until the first generated token is received.
+2. Decode latency: time per generated token after the first token.
+3. Generation throughput: generated tokens per second.
+4. Peak process memory: maximum resident set size (RSS) during the measured request.
+5. Model file size and quantization configuration.
+6. Prompt-token count and generated-token count.
+
+Keep prefill and decode measurements distinct. Do not label total request latency as TTFT.
+
+For streaming measurements, use a local llama.cpp server or a small client adapter that records request start and token-arrival timestamps. Validate the timing method before collecting benchmark data. If exact per-token timing cannot be captured reliably, report the metrics that can be measured and explicitly document the limitation.
+
+## 7. Benchmark Design
+
+Initial target:
+
+| Dimension | Planned configurations |
+|---|---|
+| Prompt lengths | 32, 128, 512 tokens |
+| Quantization | Q4 required; Q8 optional if feasible |
+| Independent runs | 3 per configuration |
+| Warm-up | 5 requests per run |
+| Timed iterations | 15 requests per run |
+| Runtime | llama.cpp, CPU-only |
+
+The required Q4 baseline produces three configurations and 135 timed requests (3 prompt lengths × 3 independent runs × 15 requests). If Q8 is also feasible, the expanded design produces six configurations and 270 timed requests.
+
+An independent run means a separately launched benchmark process/session. Preserve run identifiers so repeated requests within a run are not mistaken for independent runs.
+
+Use the same prompt-generation procedure and fixed generation settings for every comparable configuration.
+
+## 8. Harness Reuse and Implementation
+
+The existing TransitNexus benchmark harness contains generic timing and result-saving functionality:
+
+- `run(fn, inputs, warmup_iters, iters)` measures individual function-call latency.
+- `save(latencies_ms, output_dir, metadata)` saves raw latency samples, summary statistics, and metadata.
+- `env_info()` records environment information.
+
+Reuse only the generic timing, saving, and environment-information components where appropriate. The existing YOLO/ONNX-specific CLI and runners are not directly reusable as an LLM benchmark.
+
+Create an LLM-specific adapter in the TransitNexus repository. It should invoke the selected llama.cpp interface, capture request and token timing, collect memory measurements, and associate every observation with its configuration and run identifier.
+
+Do not modify the original generic harness unless a specific change is justified and separately reviewed.
+
+## 9. Data Collection and Provenance
+
+Store Study 2 benchmark code, raw CSV results, metadata, and generated figures in:
+
+`~/transitnexus-sih/research/benchmark/`
+
+Use a dedicated Study 2 subdirectory to keep these outputs separate from Study 1.
+
+Each run should record:
+
+- Timestamp and run identifier.
+- Model name, source, file size, and quantization.
+- Model file checksum where practical.
+- llama.cpp version and build/backend information.
+- CPU-only configuration and GPU-offload setting.
+- Prompt-token count and generated-token count.
+- Warm-up and timed-iteration counts.
+- Raw TTFT and decode measurements, where available.
+- Throughput and peak RSS.
+- Machine and software environment information.
+- Any errors, interruptions, or deviations.
+
+Do not discard failed or incomplete runs. Record their status and reason separately.
+
+Research interpretation, paper connections, experiment decisions, and application-preparation notes belong in:
+
+`~/eth-ssrf-2027-preparation/`
+
+Maintain the existing separation between the two repositories.
+
+## 10. Analysis Plan
+
+For each configuration, report:
+
+- Number of successful and failed requests.
+- Mean and standard deviation where appropriate.
+- Median, p50, p95, and p99 for latency measurements.
+- Generation throughput.
+- Peak process RSS.
+- Variation across independent runs.
+
+Compare prompt lengths within each quantization and compare quantizations only when model identity and other controlled settings match.
+
+Show raw observations and per-run summaries where practical. Interpret differences cautiously, especially if independent-run variation is large.
+
+Do not claim statistical significance from descriptive comparisons alone.
+
+## 11. Expected Limitations
+
+- Only one Apple M2 machine with 8 GB unified memory is tested.
+- A small model does not represent larger production LLMs.
+- CPU-only results do not describe GPU or Metal performance.
+- Quantization may affect model behavior as well as resource use.
+- Runtime overhead and background system activity can influence measurements.
+- Memory measurements on macOS may not capture every aspect of unified-memory pressure.
+- Limited independent runs restrict generalization.
+- Q8 may not be feasible on the available hardware.
+
+These limitations must be reflected in the final report.
+
+## 12. Success Criteria
+
+The experiment is considered successfully completed when:
+
+1. At least one compatible small model runs reliably with CPU-only execution.
+2. The exact model and runtime configuration are documented.
+3. Prompt token counts are verified.
+4. Raw measurements and environment metadata are saved.
+5. At least three independent runs are completed for each retained configuration, where feasible.
+6. The analysis distinguishes prefill/TTFT from decode behavior where measurement permits.
+7. Memory feasibility and failed configurations are documented.
+8. The experiment can be reproduced from the recorded instructions.
+
+A Q4-only experiment can still be useful if Q8 is infeasible, provided the revised scope and limitation are stated clearly.
+
+## 13. Execution Schedule — 2.5 Days
+
+### Day 1 — Setup and pilot
+
+- Install or build llama.cpp.
+- Verify CPU-only execution.
+- Select and verify the model.
+- Record model provenance and checksums.
+- Implement the LLM-specific benchmark adapter.
+- Run a small pilot and validate timing and memory collection.
+
+### Day 2 — Main benchmark
+
+- Run the feasible prompt-length and quantization configurations.
+- Complete independent repetitions.
+- Save raw results and metadata after each run.
+- Check for incomplete measurements, memory pressure, and configuration errors.
+
+### Day 2.5 — Analysis and documentation
+
+- Validate and aggregate raw results.
+- Calculate descriptive statistics.
+- Generate comparison figures.
+- Document limitations and deviations.
+- Prepare the Study 2 findings and paper connections in the ETH preparation repository.
+
+## 14. Scope Control
+
+The experiment is deliberately limited to one small model, CPU-only execution, three prompt lengths, and one required quantization level (Q4). Q8 is optional and must not compromise the required Q4 runs or the 2.5-day schedule.
+
+Do not add multi-model comparisons, GPU benchmarking, distributed inference, fine-tuning, or broad serving-load experiments within this study.
+
+If setup or memory constraints threaten the schedule, reduce the number of configurations transparently rather than weakening measurement quality or hiding failed runs.
