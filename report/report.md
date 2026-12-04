@@ -3,6 +3,10 @@
 **Author:** Ajeet Sherkar  
 **Date:** 4 December 2026
 
+## Abstract
+
+This study evaluates CPU inference behaviour for the TransitNexus pothole detector using PyTorch and ONNX Runtime on an eight-core Apple ARM machine. It examines model-only latency, detection metrics across three input resolutions, a separate two-model pipeline profile, and ONNX Runtime thread scaling. In two separate model-only launch comparisons, the PyTorch-to-ONNX median-latency ratios were 1.2878× (95% within-launch CI 1.2759–1.2987) and 1.2858× (1.2711–1.2939). Day 10 FP32 mAP values matched between runtimes at all three tested resolutions on a 260-image validation split. These comparisons are descriptive: input representations and other implementation details were not fully matched, and each configuration had one recorded run. A separate pipeline experiment attributed approximately 93.9% of measured mean latency to inference. Four intra-op threads produced the lowest observed median in the tested thread sweep. INT8 validation failed and is not considered an accuracy-preserving optimisation. The findings are limited to the recorded dataset, software and hardware.
+
 ## 1. Introduction
 
 Road-surface hazards such as potholes can create safety risks and require timely reporting. TransitNexus is a road-hazard detection system that uses computer vision to identify potholes and consolidate reports into actionable incidents. However, deploying object-detection models on resource-constrained edge devices introduces a practical question: how does the choice of inference runtime and model configuration affect detection performance and computational latency?
@@ -111,5 +115,134 @@ The treatment of measurement variability is informed by TUNA (Tuning Unstable an
 
 ### Provenance note
 
-The Day 10 run metadata records code revision `2e2eb8f3980700367f532eb3951c769b82d3855f`. The separate environment snapshot records `13cec2553773d297f0f8b2c6f84666ce282ebdbe`, while the current TransitNexus repository revision is `d06c8fc2ae8e1f6d69515be4a44f19b2cce46f47`. These identifiers are retained as recorded; their relationship requires verification before the final report.
+The Day 10 run metadata consistently records code revision `2e2eb8f3980700367f532eb3951c769b82d3855f`. A separate environment snapshot records revision `13cec2553773d297f0f8b2c6f84666ce282ebdbe`. These are distinct repository revisions and are reported separately; the environment snapshot identifier is not treated as the Day 10 benchmark code revision. The current TransitNexus repository revision at the time of this report is `d06c8fc2ae8e1f6d69515be4a44f19b2cce46f47`.
 
+## 4. Results
+
+### 4.1 Day 10 accuracy and model-only latency
+
+Table 1 summarises the Day 10 accuracy–latency sweep. Latency values are from 200 timed observations in one recorded run per configuration. The p99 values are retained from the individual run metadata. The FPS-equivalent column is calculated as 1,000 divided by p50 latency; it is not measured video-stream throughput.
+
+| Runtime | Precision | Input | p50 (ms) | p95 (ms) | p99 (ms) | FPS-equivalent | mAP@50 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| PyTorch | FP32 | 320 | 15.604 | 16.349 | 17.839 | 64.08 | 0.759396 |
+| ONNX Runtime | FP32 | 320 | 9.717 | 9.796 | 10.098 | 102.91 | 0.759396 |
+| PyTorch | FP32 | 480 | 31.574 | 36.709 | 37.857 | 31.67 | 0.750479 |
+| ONNX Runtime | FP32 | 480 | 19.968 | 29.084 | 32.668 | 50.08 | 0.750479 |
+| PyTorch | FP32 | 640 | 53.009 | 73.594 | 104.589 | 18.86 | 0.701279 |
+| ONNX Runtime | FP32 | 640 | 34.441 | 53.534 | 65.450 | 29.04 | 0.701279 |
+| ONNX Runtime | INT8 | 640 | 14.014 | 21.590 | 26.689 | 71.36 | Failed validation |
+
+*Table 1. Day 10 recorded accuracy and model-only latency results. Accuracy metrics were evaluated on 260 validation images containing 573 ground-truth instances. Latency was measured from preprocessed input to raw model predictions, excluding preprocessing, video decoding and model loading. Each latency configuration has n=200 observations from one run. INT8 recorded zero for all four reported detection metrics and failed validation; its latency is shown only as a measurement record.*
+
+For the three FP32 resolutions, ONNX Runtime recorded lower p50 latency than PyTorch. The descriptive PyTorch-to-ONNX p50 ratios were approximately 1.61× at 320, 1.58× at 480 and 1.54× at 640. The recorded mAP@50 and mAP@50–95 values matched between the two runtimes at each corresponding resolution. These observations describe the tested configurations; they do not isolate the runtime as the sole cause of the latency differences.
+
+The p99 values should be interpreted cautiously. With 200 observations, the upper percentile is informed by very few tail observations and does not establish stable tail latency across independent runs. Similarly, the FPS-equivalent values are arithmetic transformations of p50 latency, not measured application throughput.
+
+### 4.2 Latency percentiles across recorded launches
+
+Figure 1 compares latency percentiles for the displayed PyTorch and ONNX Runtime launches. In the model-only comparisons, the observed p50 values were 45.3142 ms and 44.9209 ms for PyTorch, and 35.1867 ms and 34.9349 ms for ONNX Runtime. Each launch contained 200 timed observations.
+
+![](../../transitnexus-sih/figures/F1_latency_percentiles_final_v2.png)
+
+*Figure 1. Recorded p50, p95 and p99 latency distributions across the displayed launches. Error bars are within-launch bootstrap intervals, not between-launch confidence intervals. Launch counts are unequal, including only one PyTorch end-to-end launch.*
+
+The observed model-only p50 values were lower for ONNX Runtime in the displayed launches. However, the p95 and p99 ordering is not uniformly better for ONNX Runtime. The within-launch bootstrap intervals describe measurement-level uncertainty within each recorded launch; they do not establish reproducibility across independent process launches.
+
+### 4.3 Descriptive median-latency ratios
+
+Figure 2 reports PyTorch-to-ONNX Runtime median-latency ratios for the displayed model-only and end-to-end comparisons. The observed ratios ranged from approximately 1.2878× to 1.3185×. The 95% bootstrap intervals were calculated by independently resampling observations within each launch.
+
+![](../../transitnexus-sih/figures/F2_speedup_bootstrap_final_v2.png)
+
+*Figure 2. PyTorch median latency divided by ONNX Runtime median latency. Intervals represent within-launch measurement uncertainty.*
+
+These ratios are descriptive comparisons, not causal estimates of runtime-only speed-up. Input representation, thread settings and code revisions were not fully matched. The end-to-end comparison also reuses one PyTorch launch for both ONNX Runtime launches. The intervals therefore should not be interpreted as between-launch uncertainty.
+
+### 4.4 Pipeline stage breakdown
+
+Figure 3 shows the measured stage contributions in a separate two-model pipeline experiment using a 1280 × 720 source and detector size 480. Mean total latency was 42.9712 ms per frame. Inference contributed 40.3622 ms, or approximately 93.93% of the measured total. The remaining stages were decode (0.7524 ms), preprocessing (1.0959 ms), NMS (0.3636 ms), ByteTrack (0.3931 ms) and event creation (0.0040 ms).
+
+![](../../transitnexus-sih/figures/F3_stage_breakdown_final_v2.png)
+
+*Figure 3. Mean latency contribution by stage in the measured two-model pipeline. There were 200 observations per stage.*
+
+Inference was the dominant measured stage in this particular pipeline configuration. This result identifies where latency was concentrated in that experiment; it should not be directly compared with the Day 10 single-model model-only measurements because the systems and timing scopes differ.
+
+### 4.5 Accuracy versus latency
+
+Figure 4 plots validated FP32 mAP@50–95 against median latency for the three tested input resolutions. It uses the 260-image validation split containing 573 ground-truth instances. At each resolution, the recorded PyTorch and ONNX Runtime mAP@50–95 values match, while the recorded ONNX Runtime p50 latency is lower.
+
+![](../../transitnexus-sih/figures/F4_accuracy_vs_latency_final_v2.png)
+
+*Figure 4. Validated FP32 mAP@50–95 against median model-only latency. Latency uses 200 observations per configuration. INT8 is excluded because its validation failed.*
+
+The recorded FP32 mAP@50–95 values were 0.374180 at 320, 0.363947 at 480 and 0.310337 at 640. These are results on the evaluated validation split, not evidence of accuracy equivalence across other datasets or deployment conditions. The available artifacts do not contain the accuracy-evaluation script or complete validation invocation details, so the full evaluation procedure cannot be independently reconstructed. INT8 is excluded because its recorded zero metrics were marked as a validation failure.
+
+### 4.6 ONNX Runtime thread scaling
+
+Figure 5 shows the ONNX Runtime intra-op thread sweep at input size 640, with FP32 precision, batch size 1 and inter-op threads set to 1. The observed p50 latencies were 110.3574 ms at one thread, 59.5609 ms at two threads, 33.2435 ms at four threads and 34.2533 ms at eight threads.
+
+![](../../transitnexus-sih/figures/F5_thread_scaling_final_v2.png)
+
+*Figure 5. Latency percentiles across the tested intra-op thread settings. Each setting has one run containing 200 timed observations. The dotted Amdahl curve is a fitted illustration, not measured performance.*
+
+Four threads produced the lowest observed p50 in this experiment. Eight threads did not improve the observed p50 further, although its p95 was slightly lower than the four-thread result (39.1156 ms compared with 39.6404 ms). Each setting was measured in one run, so the result does not establish a universal optimum or a stable ranking across repeated runs.
+
+## 5. Discussion
+
+### 5.1 Runtime comparison and interpretation
+
+Across the Day 10 FP32 sweep, ONNX Runtime recorded lower p50 model-only latency than PyTorch at all three tested resolutions. The corresponding FP32 mAP values also matched in the recorded validation results. The same broad pattern appears in the earlier F1 and F2 comparisons, where the observed median-latency ratios were approximately 1.28–1.32×.
+
+These results suggest that ONNX Runtime is a promising CPU inference option for the tested TransitNexus configuration. However, the experiments do not provide a fully controlled runtime-only comparison. Input representation, thread settings, code revisions, launch counts and some end-to-end timing details differ. The ratios should therefore be read as observed benchmark differences rather than as a causal estimate of the benefit of changing runtimes.
+
+### 5.2 Accuracy and resolution
+
+The recorded FP32 validation results show matching mAP@50 and mAP@50–95 values between PyTorch and ONNX Runtime at each tested resolution. The recorded mAP values decrease from 320 to 640 for the evaluated model and validation split. This is an observation about these configurations, not evidence that increasing input resolution generally reduces detection accuracy.
+
+The INT8 result illustrates why latency cannot be considered in isolation. Although its recorded p50 latency was lower than the FP32 configurations at 640, all four recorded detection metrics were zero and the validation check failed. The cause has not been established. Calibration, conversion, output handling, preprocessing compatibility and validation configuration remain possible investigation areas, not confirmed explanations. INT8 therefore cannot be described as a successful accuracy-preserving optimisation.
+
+### 5.3 Pipeline bottleneck and thread scaling
+
+The separate pipeline profile found that inference accounted for approximately 93.9% of mean measured pipeline latency. Within that experiment, inference was consequently the largest measured contributor to total latency. Further optimisation of inference is a reasonable experimental priority, but the profile alone does not establish how much an application-level change would improve deployment performance.
+
+The thread sweep found the lowest observed p50 at four intra-op threads. The small difference between four and eight threads, together with the single run per setting, does not support a universal thread-count recommendation. Independent repetitions are required before treating the observed ranking as reproducible.
+
+### 5.4 Measurement variability and reproducibility
+
+The benchmark records contain repeated timed observations within individual process launches. Such observations help describe the latency distribution of a run, but they are not equivalent to independent process launches. The bootstrap intervals in F1 and F2 quantify within-launch measurement uncertainty and do not resolve between-launch variability.
+
+A separate Day 8 experiment recorded three ONNX Runtime launches with p50 values of 33.3308 ms, 33.4959 ms and 74.6789 ms. This small sample demonstrates that substantial differences can occur between launches under that experiment's conditions. It uses a different model and timing scope from the Day 10 sweep, so it cannot be used as a direct estimate of Day 10 PyTorch-versus-ONNX variability. The cause of the higher third-launch latency was not established.
+
+### 5.5 Evaluation of the research hypotheses
+
+**H1 – Runtime comparison: supported by the observed results, with qualification.** ONNX Runtime recorded lower p50 latency than PyTorch at all three Day 10 FP32 input resolutions. The earlier model-only launch comparisons also recorded PyTorch-to-ONNX median-latency ratios of 1.2878× and 1.2858×, with 95% within-launch bootstrap intervals of 1.2759–1.2987 and 1.2711–1.2939, respectively. However, differences in input representation, thread settings and other implementation details prevent a fully controlled runtime-only conclusion.
+
+**H2 – Precision and accuracy: inconclusive, not rejected.** The hypothesis predicted a larger validation mAP@50 reduction for INT8 than for FP16 relative to FP32. The INT8 640 configuration failed validation and recorded zero detection metrics. No FP16 comparison was available in the evaluated sweep. Therefore, the relative INT8-versus-FP16 accuracy reduction cannot be measured, and this hypothesis cannot be classified as supported or disproved.
+
+**H3 – Preprocessing contribution: supported by the separate pipeline profile.** Preprocessing contributed a mean 1.0959 ms out of 42.9712 ms total pipeline latency, approximately 2.55%. This is a measurable contribution in that particular two-model pipeline experiment, although it was much smaller than the inference contribution. The result should not be generalised to other pipeline configurations.
+
+## 6. Limitations and Conclusion
+
+### 6.1 Limitations
+
+The findings should be interpreted in light of five principal limitations.
+
+1. **Dataset independence and evaluation size.** The validation split contains 260 images and 573 ground-truth instances; the test split contains 97 images. A filename-derived audit flagged potential source overlap between training and 48 test images. This raises an independence concern, but does not prove that the images are identical or establish that data leakage occurred.
+
+2. **The runtime comparison is not fully controlled.** PyTorch and ONNX Runtime measurements differ in input representation, thread settings, code revisions and launch counts. Their end-to-end timing scopes also differ; the ONNX Runtime measurement includes NumPy-to-Torch output conversion. The observed ratios are descriptive and do not isolate the runtime as the sole cause of the measured difference.
+
+3. **Insufficient independent repetitions.** The 200 timed observations per configuration are within-run measurements. Day 10 has one recorded run per configuration, and each thread setting also has one run. These data do not establish run-to-run variability or strong reproducibility across independent executions.
+
+4. **Limited hardware and deployment evidence.** The experiments were conducted on one eight-core ARM CPU machine with 8 GB RAM. Day 10 model-only latency excludes preprocessing, video decoding and model loading. FPS-equivalent is derived from p50 latency rather than measured video-stream throughput. Incident consolidation also does not provide independent human-confirmed ground truth for every incident.
+
+5. **INT8 validation failure.** The ONNX Runtime INT8 640 configuration recorded zero precision, recall, mAP@50 and mAP@50–95. The root cause is unknown. INT8 cannot be presented as a successful accuracy-preserving optimisation until valid accuracy metrics demonstrate otherwise.
+
+### 6.2 Further work
+
+The next experiments should prioritise an exact and near-duplicate audit of the flagged dataset sources, followed by a matched PyTorch and ONNX Runtime comparison with equivalent inputs, preprocessing, postprocessing, thread settings and timing boundaries. Selected configurations should be repeated across independent process launches. End-to-end measurements should be reported separately from model-only latency, with their timing boundaries explicitly documented. INT8 should be investigated through calibration, conversion, output handling, preprocessing compatibility and validation configuration checks before any further accuracy claim is made.
+
+### 6.3 Conclusion
+
+This study provides an evidence-based account of CPU inference measurements for the TransitNexus pothole detector on one Apple ARM machine. In the recorded Day 10 FP32 sweep, ONNX Runtime had lower median model-only latency than PyTorch at the three tested resolutions, while the recorded validation mAP values matched at corresponding resolutions. A separate pipeline experiment identified inference as the dominant measured stage, and a thread sweep found four intra-op threads had the lowest observed p50 in that run. These findings are bounded by the dataset, hardware, software and measurement protocols used. The runtime comparisons are not fully controlled, independent repetitions are limited, and INT8 validation failed. Further matched and repeated experiments are necessary before drawing broader conclusions about deployment performance or generalisation.
