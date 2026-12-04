@@ -278,3 +278,17 @@ How do prompt length and quantization level (Q4_K_M vs Q8_0) affect CPU-based LL
 **S3 output:** Inference fundamentals notes, token-generation-loop representation, numerical predictions, and a practical memory-monitoring plan.
 
 **Detailed session notes:** `notes/study2_inference_fundamentals.md`
+
+## Day 14 — S4 Math and Statistics: Queues and Saturation (30 min)
+
+- **Part 1:** Defined utilisation as rho = lambda / mu and explained why waiting time increases sharply as utilisation approaches 1.
+- **Part 2:** Completed the M/M/1 example using a fixed service rate of 10 requests/second:
+  - 50% utilisation: arrival rate 5 requests/second; mean time in system 0.2 seconds.
+  - 80% utilisation: arrival rate 8 requests/second; mean time in system 0.5 seconds.
+  - 95% utilisation: arrival rate 9.5 requests/second; mean time in system 2 seconds.
+- **Part 3:** Connected queue saturation to the Study 2 LLM load test: increasing request arrival rate towards service capacity may increase queueing delay and end-to-end latency.
+- **Model limitation:** M/M/1 is a simplified theoretical model; actual LLM server behaviour must be measured experimentally.
+
+**S4 output:** Worked M/M/1 example table and written connection to the planned load test.
+
+**Detailed session notes:** `notes/study2_queueing_saturation.md`
