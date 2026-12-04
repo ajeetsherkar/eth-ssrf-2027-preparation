@@ -262,3 +262,19 @@ How do prompt length and quantization level (Q4_K_M vs Q8_0) affect CPU-based LL
 
 **S2 output:** Two-paper literature connection note and a defined Study 2 research question.
 **Detailed literature analysis:** `notes/study2_literature_connection.md`
+
+## Day 14 — S3 Inference Fundamentals (60 min)
+
+- **Selected option:** A — Memory-bound decoding, KV cache, and CPU threading.
+- **Part 1:** Studied prefill versus decode, KV-cache reuse, memory-bound inference, and why additional CPU threads may benefit prefill more than decode.
+- **Part 2:** Documented the autoregressive token-generation loop, including prefill, KV-cache initialization, sequential decoding, and stopping conditions.
+- **Part 3 predictions:** Q4 at 512 prompt tokens — predicted TTFT 250 ms and decode latency 9.5 ms/token; Q8 at 32 prompt tokens — predicted decode latency 10 ms/token.
+- **Prediction rationale:** Longer prompts increase prefill workload and KV-cache requirements; larger Q8 weights may increase memory traffic.
+- **Part 4 memory audit:** Confirmed 8 GB physical memory, 53% system-wide free memory at measurement time, and 119.94 MB allocated swap out of 1,024 MB.
+- **Inference server observed:** Q4 llama-server, PID 6457, port 8081, 4 CPU threads, context 512, GPU layers 0.
+- **Memory-monitoring approach:** Compare memory pressure, swap usage, process RSS, latency, and request stability during Q4/Q8 inference.
+- **Limitations:** Memory observations are system-level snapshots, not isolated peak-memory measurements. Predictions remain unvalidated until benchmark runs are completed.
+
+**S3 output:** Inference fundamentals notes, token-generation-loop representation, numerical predictions, and a practical memory-monitoring plan.
+
+**Detailed session notes:** `notes/study2_inference_fundamentals.md`
