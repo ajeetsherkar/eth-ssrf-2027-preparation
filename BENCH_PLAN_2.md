@@ -219,3 +219,9 @@ The experiment is deliberately limited to one small model, CPU-only execution, t
 Do not add multi-model comparisons, GPU benchmarking, distributed inference, fine-tuning, or broad serving-load experiments within this study.
 
 If setup or memory constraints threaten the schedule, reduce the number of configurations transparently rather than weakening measurement quality or hiding failed runs.
+
+## Day 14 — S1 Setup Outcome
+
+- **Worked:** Installed llama.cpp 1.1.0, downloaded and loaded Qwen2.5-0.5B-Instruct in Q4_K_M and Q8_0, verified CPU-only generation, implemented streaming measurement and environment logging, and saved the first Q4 pilot measurement.
+- **First Q4 pilot:** 32 prompt tokens, 32 generated tokens, client TTFT 164.613 ms, decode latency 8.204 ms/token, throughput 121.887 tokens/s; 4 CPU threads, context 512, GPU layers 0.
+- **Limitations / pending:** Only one official Q4 measurement has been recorded; three independent runs, the 32/128/512 prompt-length benchmark, Q8 measurements, and peak-memory collection remain pending. The initial port 8080 was occupied, so the server was started on port 8081.
