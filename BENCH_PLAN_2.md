@@ -225,3 +225,40 @@ If setup or memory constraints threaten the schedule, reduce the number of confi
 - **Worked:** Installed llama.cpp 1.1.0, downloaded and loaded Qwen2.5-0.5B-Instruct in Q4_K_M and Q8_0, verified CPU-only generation, implemented streaming measurement and environment logging, and saved the first Q4 pilot measurement.
 - **First Q4 pilot:** 32 prompt tokens, 32 generated tokens, client TTFT 164.613 ms, decode latency 8.204 ms/token, throughput 121.887 tokens/s; 4 CPU threads, context 512, GPU layers 0.
 - **Limitations / pending:** Only one official Q4 measurement has been recorded; three independent runs, the 32/128/512 prompt-length benchmark, Q8 measurements, and peak-memory collection remain pending. The initial port 8080 was occupied, so the server was started on port 8081.
+
+## Day 14 — S2 Literature Connection (45 min)
+
+### Papers reviewed
+
+1. **Decoding Speculative Decoding (NAACL 2025)**
+   - Finding: Draft-model generation latency can become a bottleneck in speculative decoding.
+   - The study shows that model depth and width influence decoding latency and that faster draft models can improve overall throughput.
+   - Connection: This motivates measuring decode latency and throughput across different LLM configurations in Study 2.
+
+2. **TUNA: Tuning Unstable and Noisy Cloud Applications (EuroSys 2025)**
+   - Finding: Measurement noise can slow performance tuning and lead to unreliable configuration choices.
+   - The paper proposes multi-fidelity sampling, unstable-configuration detection, and noise adjustment.
+   - Connection: This motivates repeated independent benchmark runs, variability analysis, and reliable performance reporting in Study 2.
+
+### Three-line literature connection
+
+1. Speculative Decoding shows that generation latency is an important inference bottleneck, motivating my measurement of decode latency and throughput across Q4 and Q8 quantization levels.
+2. TUNA demonstrates how measurement noise can mislead performance evaluation, motivating repeated independent runs and variability analysis rather than relying on a single measurement.
+3. Together, these papers motivate evaluating both inference efficiency and measurement reliability when comparing quantization levels and prompt lengths on my Apple M2 system.
+
+### Study 2 research question
+
+How do prompt length and quantization level (Q4_K_M vs Q8_0) affect CPU-based LLM inference latency, throughput, and memory usage on an Apple M2 system with 8 GB unified memory?
+
+### Scope and current status
+
+- Model: Qwen2.5-0.5B-Instruct
+- Runtime: llama.cpp, CPU-only
+- Quantization: Q4_K_M and Q8_0
+- Prompt lengths planned: 32, 128, and 512 tokens
+- Metrics: Client-observed TTFT, server-reported decode latency, throughput, and memory usage
+- Current evidence: One initial Q4 pilot measurement at 32 prompt tokens.
+- Pending: Independent repetitions, remaining prompt lengths, Q8 measurements, and peak-memory collection.
+
+**S2 output:** Two-paper literature connection note and a defined Study 2 research question.
+**Detailed literature analysis:** `notes/study2_literature_connection.md`
