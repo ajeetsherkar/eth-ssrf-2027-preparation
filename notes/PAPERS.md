@@ -23,7 +23,7 @@ This index tracks research papers studied during ETH SSRF preparation.
 
 # Day 11 S2 — Consolidated Paper and Research-Group Notes
 
-These six entries follow Appendix I, Section 1.6. The first four are individual papers. Entries 5 and 6 preserve the two group/research-direction notes from the roadmap.
+These seven entries follow Appendix I, Section 1.6. The first four are individual papers. Entries 5–7 preserve the three group/research-direction notes from the roadmap.
 
 ## 1. TUNA: Tuning Unstable and Noisy Cloud Applications (EuroSys 2025)
 
@@ -167,6 +167,9 @@ These six entries follow Appendix I, Section 1.6. The first four are individual 
 
 **Paper:** https://arxiv.org/abs/2503.07437
 
+
+**One experiment I would run:** As a future extension, evaluate inference workloads under different cloud-instance configurations and task-placement policies. Compare throughput-aware placement with a baseline using job completion time, resource utilization, interference, and infrastructure cost. Use controlled workload traces and repeated trials.
+
 ---
 
 ## Two papers selected for the application letter
@@ -175,3 +178,10 @@ These six entries follow Appendix I, Section 1.6. The first four are individual 
 2. **Decoding Speculative Decoding (NAACL 2025):** Selected for its connection to LLM inference optimization, draft-model design, latency, and throughput.
 
 These selections reflect the papers whose methods and results are most directly connected to the research themes developed in my preparation. The other papers and group notes provide supporting context for systems performance, workload characterization, and inference efficiency.
+
+
+---
+
+## Day 16 S2 — Final Research Question
+
+**Research question:** How do hardware and quantization choices affect inference accuracy, latency, and throughput, and how reliably can these trade-offs be measured across repeated runs?
