@@ -9,6 +9,7 @@ This index tracks research papers studied during ETH SSRF preparation.
 | 3 | Scaling Laws Meet Model Architecture: Toward Inference-Efficient LLMs | ICLR 2026 | Model architecture and inference efficiency | `papers/scaling_laws_meet_model_architecture_iclr2026.pdf` | `notes/scaling_laws.md` |
 | 4 | TUNA: Tuning Unstable and Noisy Cloud Applications | EuroSys 2025 | Systems performance and autotuning | `papers/TUNA_ETH.pdf` | `notes/TUNA.md` |
 | 5 | PAL: A Variability-Aware Policy for Scheduling ML Workloads in GPU Clusters | SC 2024 | GPU scheduling and ML systems | `papers/PAL.pdf` | `notes/PAL.md` |
+| 6 | Eva: Cost-Efficient Cloud-Based Cluster Scheduling | EuroSys 2025 | Cloud cluster scheduling and resource allocation | `papers/Eva_Cost_Efficient_Cloud_Based_Cluster_Scheduling.pdf` | `notes/eva_cloud_cluster_scheduling.md` |
 
 ## Day 10 S2 — PAL
 
@@ -152,6 +153,19 @@ These six entries follow Appendix I, Section 1.6. The first four are individual 
 **Detailed notes:** `notes/PAL.md` and `notes/groups_note_2.md`
 **PDF:** `papers/PAL.pdf`
 **Paper:** https://arxiv.org/abs/2408.11919
+
+
+## 7. Group Note 3 — Eva: Cost-Efficient Cloud-Based Cluster Scheduling
+
+**Type:** Research-group paper note.
+
+**Research connection:** Cloud computing, cluster scheduling, resource allocation, and systems performance / Shivaram Venkataraman.
+
+**Five-line research summary:** `notes/eva_cloud_cluster_scheduling.md`
+
+**PDF:** `papers/Eva_Cost_Efficient_Cloud_Based_Cluster_Scheduling.pdf`
+
+**Paper:** https://arxiv.org/abs/2503.07437
 
 ---
 
