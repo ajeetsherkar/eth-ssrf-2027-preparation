@@ -1,6 +1,6 @@
 # Day 16 S4 — Mathematics and Statistics Quick Quiz
 
-**Duration:** 30 minutes  
+**Duration:** 30 minutes
 **Format:** 10 questions, approximately 2 minutes each.
 
 ## Part 1 — Questions
